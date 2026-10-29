@@ -30,6 +30,8 @@ def test_status_has_all_fields_with_default_values(client):
         "range_km": 320.0,
         "locked": True,
         "cabin_temp_celsius": 21.0,
+        "destination": None,
+        "is_charging": False,
     }
 
 
