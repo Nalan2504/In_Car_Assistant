@@ -26,3 +26,9 @@
 - Result: two real providers cost nothing and satisfy "same request on two providers" and the Week 2 fallback.
 - Choice and why: (b). Zero cost while learning, and the free tiers' tight rate limits are a realistic test for the retry/backoff work in Week 2. Anthropic's SDK stays installed so a third adapter is cheap.
 - Consequence: `temperature` is still left out of the shared interface (Claude rejects it); revisit per adapter later.
+
+## Decision: Default models per provider (Week 1)
+- Options: the 46 Gemini and 85 NVIDIA models that the list endpoints returned.
+- What I measured (2026-10-31, one tiny call each, 25-40 s timeout): `gemini-3.5-flash-lite` 1.2 s ok; `gemini-flash-lite-latest` 1.3 s ok; `gemini-3.5-flash` 9.9 s and stopped at MAX_TOKENS (thinking used the budget); `gemini-2.5-flash-lite` 404 "no longer available to new users". NVIDIA `nvidia/nemotron-3.5-bolt-e4b` 0.3 s ok; `nemotron-3.5-lightning-30b-a3b` returned content=None, finish=length (reasoning model); `openai/gpt-oss-20b`, `google/gemma-4-31b-it`, `deepseek-ai/deepseek-v4.1-flash`, `mistralai/mistral-large-4-1t-a52b` timed out at 40 s (the first gpt-oss-20b call took 804 s); 7 other listed models returned 404 and one returned 410.
+- Result: a model being listed does not mean it is usable; reasoning models spend the token budget on thinking; large free-tier models can queue for minutes.
+- Choice and why: Gemini `gemini-3.5-flash-lite`, NVIDIA `nvidia/nemotron-3.5-bolt-e4b`, both configurable by env var. Both are fast and non-reasoning. Adapters count thinking tokens as output tokens and always set an explicit timeout. Revisit when tool calling (Week 2) needs a stronger model.
