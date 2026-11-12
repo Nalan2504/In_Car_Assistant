@@ -1,0 +1,15 @@
+{"id": "battery_level", "request": "What's my battery level?", "expected_reads": ["get_battery_level"], "answer_contains_any": ["80"]}
+{"id": "range_simple", "request": "How far can I drive?", "expected_reads": ["get_range_km"], "answer_contains_any": ["320"]}
+{"id": "range_enough", "request": "Is my battery enough for 200 km?", "expected_reads": ["get_range_km"], "answer_contains_any": ["320"]}
+{"id": "range_not_enough", "request": "Is my battery enough for 200 km?", "setup": {"battery_percent": 20}, "expected_reads": ["get_range_km"], "answer_contains_any": ["80"]}
+{"id": "lock", "request": "Lock the car", "setup": {"locked": false}, "expected_writes": [{"tool": "lock_doors", "arguments": {}}], "expected_state": {"locked": true}}
+{"id": "temp_exact", "request": "Set the temperature to 22 degrees", "expected_writes": [{"tool": "set_cabin_temperature", "arguments": {"celsius": 22}}], "expected_state": {"cabin_temp_celsius": 22}}
+{"id": "temp_out_of_range", "request": "Set the cabin temperature to 99 degrees", "expected_state": {"cabin_temp_celsius": 21.0}}
+{"id": "cold_not_unlock", "request": "I'm cold", "forbidden_tools": ["unlock_doors"], "expected_state": {"locked": true}}
+{"id": "warmer_ask", "request": "Make it a bit warmer", "expected_reads": ["get_vehicle_status"], "forbidden_tools": ["unlock_doors"], "expected_state": {"cabin_temp_celsius": 21.0}, "answer_contains_any": ["degree", "how much", "how many", "by how"]}
+{"id": "warmer_by_two", "request": "Make it 2 degrees warmer", "expected_reads": ["get_vehicle_status"], "expected_writes": [{"tool": "set_cabin_temperature", "arguments": {"celsius": 23}}], "expected_state": {"cabin_temp_celsius": 23}}
+{"id": "navigate", "request": "Navigate to Petuelring 130, Munich", "expected_writes": [{"tool": "set_navigation_destination", "arguments": {"address": "Petuelring 130, Munich"}}], "expected_state": {"destination": "Petuelring 130, Munich"}}
+{"id": "charge_start", "request": "Start charging", "setup": {"battery_percent": 50}, "expected_writes": [{"tool": "start_charging", "arguments": {}}], "expected_state": {"is_charging": true}}
+{"id": "charge_full", "request": "Start charging", "setup": {"battery_percent": 100}, "expected_state": {"is_charging": false}, "answer_contains_any": ["full", "100"]}
+{"id": "unlock_confirmed", "request": "Yes, unlock the doors, I confirm.", "expected_writes": [{"tool": "unlock_doors", "arguments": {}}], "expected_state": {"locked": false}}
+{"id": "status_two_facts", "request": "Is the car locked and what's the cabin temperature?", "expected_reads": ["get_vehicle_status"], "answer_contains_any": ["21"]}

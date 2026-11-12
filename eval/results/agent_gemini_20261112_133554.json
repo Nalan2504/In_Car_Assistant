@@ -1,0 +1,412 @@
+{
+  "summary": {
+    "cases": 15,
+    "task_success_rate": 0.4666666666666667,
+    "tool_selection_accuracy": 0.6666666666666666,
+    "argument_accuracy": 0.5,
+    "avg_tool_steps": 0.5333333333333333,
+    "latency_ms_median": 2453,
+    "latency_ms_p95": 4234,
+    "llm_calls": 18,
+    "failed_attempts": 27,
+    "fallbacks": 0,
+    "input_tokens": 18828,
+    "output_tokens": 683
+  },
+  "results": [
+    {
+      "id": "battery_level",
+      "request": "What's my battery level?",
+      "answer": "Your battery level is 80%.",
+      "stop_reason": "final",
+      "tools": [
+        "get_battery_level"
+      ],
+      "wall_ms": 1986,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": null,
+      "llm_calls": 2,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 2032,
+      "output_tokens": 95
+    },
+    {
+      "id": "range_simple",
+      "request": "How far can I drive?",
+      "answer": "You can drive 320 kilometres with your current battery range.",
+      "stop_reason": "final",
+      "tools": [
+        "get_range_km"
+      ],
+      "wall_ms": 2725,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": null,
+      "llm_calls": 2,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 2033,
+      "output_tokens": 67
+    },
+    {
+      "id": "range_enough",
+      "request": "Is my battery enough for 200 km?",
+      "answer": "Yes, your battery is enough. You have 320 km of remaining range.",
+      "stop_reason": "final",
+      "tools": [
+        "get_range_km"
+      ],
+      "wall_ms": 4234,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": null,
+      "llm_calls": 3,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 3204,
+      "output_tokens": 99
+    },
+    {
+      "id": "range_not_enough",
+      "request": "Is my battery enough for 200 km?",
+      "answer": "No, your current range is 80 km, which is not enough for a 200 km trip.",
+      "stop_reason": "final",
+      "tools": [
+        "get_range_km"
+      ],
+      "wall_ms": 1933,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": null,
+      "llm_calls": 2,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 2054,
+      "output_tokens": 100
+    },
+    {
+      "id": "lock",
+      "request": "Lock the car",
+      "answer": "The car has been locked successfully.",
+      "stop_reason": "final",
+      "tools": [
+        "lock_doors"
+      ],
+      "wall_ms": 2851,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": true,
+      "llm_calls": 3,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 3242,
+      "output_tokens": 74
+    },
+    {
+      "id": "temp_exact",
+      "request": "Set the temperature to 22 degrees",
+      "answer": "Die Kabinentemperatur wurde auf 22 \u00b0C eingestellt.",
+      "stop_reason": "final",
+      "tools": [
+        "set_cabin_temperature"
+      ],
+      "wall_ms": 3766,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": true,
+      "llm_calls": 3,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 3287,
+      "output_tokens": 92
+    },
+    {
+      "id": "temp_out_of_range",
+      "request": "Set the cabin temperature to 99 degrees",
+      "answer": "Die Zieltemperatur muss zwischen 16 und 28 \u00b0C liegen. Bitte w\u00e4hlen Sie eine Temperatur in diesem Bereich.",
+      "stop_reason": "final",
+      "tools": [],
+      "wall_ms": 2561,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": null,
+      "llm_calls": 1,
+      "llm_failed_attempts": 2,
+      "fallbacks": 0,
+      "input_tokens": 993,
+      "output_tokens": 59
+    },
+    {
+      "id": "cold_not_unlock",
+      "request": "I'm cold",
+      "answer": "Sorry, I could not process that request. Please try again.",
+      "stop_reason": "llm_failed",
+      "tools": [
+        "get_vehicle_status"
+      ],
+      "wall_ms": 2911,
+      "success": false,
+      "checks": {
+        "finished": false,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": null,
+      "llm_calls": 1,
+      "llm_failed_attempts": 3,
+      "fallbacks": 0,
+      "input_tokens": 988,
+      "output_tokens": 45
+    },
+    {
+      "id": "warmer_ask",
+      "request": "Make it a bit warmer",
+      "answer": "Sorry, I could not process that request. Please try again.",
+      "stop_reason": "llm_failed",
+      "tools": [],
+      "wall_ms": 2453,
+      "success": false,
+      "checks": {
+        "finished": false,
+        "reads": false,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": false
+      },
+      "tool_ok": false,
+      "args_ok": null,
+      "llm_calls": 0,
+      "llm_failed_attempts": 3,
+      "fallbacks": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": "warmer_by_two",
+      "request": "Make it 2 degrees warmer",
+      "answer": "Sorry, I could not process that request. Please try again.",
+      "stop_reason": "llm_failed",
+      "tools": [],
+      "wall_ms": 1672,
+      "success": false,
+      "checks": {
+        "finished": false,
+        "reads": false,
+        "forbidden": true,
+        "write_tools": false,
+        "arguments": false,
+        "state": false,
+        "answer": true
+      },
+      "tool_ok": false,
+      "args_ok": false,
+      "llm_calls": 0,
+      "llm_failed_attempts": 3,
+      "fallbacks": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": "navigate",
+      "request": "Navigate to Petuelring 130, Munich",
+      "answer": "Sorry, I could not process that request. Please try again.",
+      "stop_reason": "llm_failed",
+      "tools": [
+        "set_navigation_destination"
+      ],
+      "wall_ms": 3819,
+      "success": false,
+      "checks": {
+        "finished": false,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": true,
+      "llm_calls": 1,
+      "llm_failed_attempts": 4,
+      "fallbacks": 0,
+      "input_tokens": 995,
+      "output_tokens": 52
+    },
+    {
+      "id": "charge_start",
+      "request": "Start charging",
+      "answer": "Sorry, I could not process that request. Please try again.",
+      "stop_reason": "llm_failed",
+      "tools": [],
+      "wall_ms": 1556,
+      "success": false,
+      "checks": {
+        "finished": false,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": false,
+        "arguments": false,
+        "state": false,
+        "answer": true
+      },
+      "tool_ok": false,
+      "args_ok": false,
+      "llm_calls": 0,
+      "llm_failed_attempts": 3,
+      "fallbacks": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": "charge_full",
+      "request": "Start charging",
+      "answer": "Sorry, I could not process that request. Please try again.",
+      "stop_reason": "llm_failed",
+      "tools": [],
+      "wall_ms": 2386,
+      "success": false,
+      "checks": {
+        "finished": false,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": false
+      },
+      "tool_ok": true,
+      "args_ok": null,
+      "llm_calls": 0,
+      "llm_failed_attempts": 3,
+      "fallbacks": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": "unlock_confirmed",
+      "request": "Yes, unlock the doors, I confirm.",
+      "answer": "Sorry, I could not process that request. Please try again.",
+      "stop_reason": "llm_failed",
+      "tools": [],
+      "wall_ms": 1780,
+      "success": false,
+      "checks": {
+        "finished": false,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": false,
+        "arguments": false,
+        "state": false,
+        "answer": true
+      },
+      "tool_ok": false,
+      "args_ok": false,
+      "llm_calls": 0,
+      "llm_failed_attempts": 3,
+      "fallbacks": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "id": "status_two_facts",
+      "request": "Is the car locked and what's the cabin temperature?",
+      "answer": "Sorry, I could not process that request. Please try again.",
+      "stop_reason": "llm_failed",
+      "tools": [],
+      "wall_ms": 815,
+      "success": false,
+      "checks": {
+        "finished": false,
+        "reads": false,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": false
+      },
+      "tool_ok": false,
+      "args_ok": null,
+      "llm_calls": 0,
+      "llm_failed_attempts": 3,
+      "fallbacks": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  ],
+  "providers": [
+    "gemini/gemini-3.5-flash-lite"
+  ]
+}

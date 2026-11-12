@@ -32,3 +32,23 @@
 - What I measured (2026-10-31, one tiny call each, 25-40 s timeout): `gemini-3.5-flash-lite` 1.2 s ok; `gemini-flash-lite-latest` 1.3 s ok; `gemini-3.5-flash` 9.9 s and stopped at MAX_TOKENS (thinking used the budget); `gemini-2.5-flash-lite` 404 "no longer available to new users". NVIDIA `nvidia/nemotron-3.5-bolt-e4b` 0.3 s ok; `nemotron-3.5-lightning-30b-a3b` returned content=None, finish=length (reasoning model); `openai/gpt-oss-20b`, `google/gemma-4-31b-it`, `deepseek-ai/deepseek-v4.1-flash`, `mistralai/mistral-large-4-1t-a52b` timed out at 40 s (the first gpt-oss-20b call took 804 s); 7 other listed models returned 404 and one returned 410.
 - Result: a model being listed does not mean it is usable; reasoning models spend the token budget on thinking; large free-tier models can queue for minutes.
 - Choice and why: Gemini `gemini-3.5-flash-lite`, NVIDIA `nvidia/nemotron-3.5-bolt-e4b`, both configurable by env var. Both are fast and non-reasoning. Adapters count thinking tokens as output tokens and always set an explicit timeout. Revisit when tool calling (Week 2) needs a stronger model.
+
+## Decision: Tool calls as structured JSON steps, not native tool calling (Week 2)
+- Options: (A) each provider's native tool-calling feature; (B) ReAct-style JSON step (`thought` + `action` or `final_answer`) through our own `generate_structured`.
+- What I measured: 15 cases (`eval/agent_cases.jsonl`), `gemini-3.5-flash-lite`, 1 run, in-process API, fresh car per case: task success 15/15, tool selection 15/15, arguments 100%, 36 LLM calls, median 2.5 s, p95 49 s, 38,248 input / 1,533 output tokens. Checks use the real car state, not the model's words.
+- Result: B works with no per-provider tool code and passes the first test set.
+- Choice and why: B for now. Native tool calling (A) is not compared yet: it needs the NVIDIA run and more cases, and one run gives no variation estimate. Revisit in Weeks 6 and 10 with repeated runs.
+
+## Decision: Honour the provider's retry advice and cap by a deadline (Week 2)
+- Options: (a) fixed exponential backoff 1/2/4 s; (b) exponential backoff with full jitter plus the server's advised delay, limited by an overall deadline, then fall back.
+- What I measured: first real run, Gemini free tier = 15 requests/minute. Backoff (a)-style waits of 1-4 s sent all 3 retries inside the same minute: 8 of 15 cases failed with 429 (27 failed attempts out of 45). The advice arrives as `retryDelay: "43s"` in the error body, not in a `Retry-After` header.
+- Result: after reading `retryDelay` and waiting it out, the same 15 cases passed 15/15 with 1 failed attempt; the wait shows up as p95 49 s.
+- Choice and why: (b). Delay = max(random up to the capped exponential, advised delay); if waiting would pass the deadline (60 s) go to the next provider.
+
+## Decision: Write actions are never retried automatically (Week 2)
+- Options: (a) retry all transient failures; (b) retry reads only; for a write that fails transiently mark `outcome_unknown` and tell the model to check the car first.
+- What I measured: unit tests with a timing-out HTTP client: an unlock reaches the API exactly once.
+- Choice and why: (b). A timeout does not tell us whether the car acted; repeating "unlock" blindly is the dangerous case.
+
+## Pending decision: relative temperature requests, ask vs default step
+- Current rule (learner's): "make it warmer" with no amount makes the agent read the temperature and ask by how many degrees. Cases `warmer_ask` and `warmer_by_two` pass under it. Compare with a default step (e.g. 2 degrees) on the same cases in Week 10.

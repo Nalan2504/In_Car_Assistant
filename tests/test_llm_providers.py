@@ -170,3 +170,10 @@ class Command(BaseModel):
 def test_structured_output_works_through_each_adapter(make):
     result = make().generate_structured([USER], Command)
     assert result.parsed == Command(action="lock")
+
+
+def test_gemini_unknown_finish_reason_given_as_a_plain_string_does_not_crash():
+    response = gemini_response(text="")
+    response.candidates = [SimpleNamespace(finish_reason="MALFORMED_RESPONSE")]
+    provider, _ = gemini(response)
+    assert provider.generate([USER]).stop_reason == "malformed_response"

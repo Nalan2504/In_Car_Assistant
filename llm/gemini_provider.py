@@ -14,7 +14,7 @@ def stop_reason_of(response) -> str:
     if not response.candidates:
         return "unknown"
     reason = response.candidates[0].finish_reason
-    name = reason.name if reason else "UNKNOWN"
+    name = getattr(reason, "name", None) or str(reason or "UNKNOWN")
     return STOP_REASONS.get(name, name.lower())
 
 
