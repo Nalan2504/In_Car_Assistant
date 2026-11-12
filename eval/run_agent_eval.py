@@ -8,12 +8,14 @@ from fastapi.testclient import TestClient
 
 from agent.executor import ToolExecutor
 from agent.loop import Agent
+from agent.mcp_client import McpVehicleClient
 from agent.vehicle_client import VehicleClient
 from eval.scoring import check_case, summarise
 from llm.call_log import CallLog
 from llm.config import get_provider
 from llm.resilient import ResilientProvider
 from llm.types import Message
+from mcp_server.server import build_server
 from vehicle_api.main import app, get_car
 from vehicle_api.state import Car
 
@@ -25,12 +27,16 @@ def load_cases(path: Path) -> list[dict]:
     return [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
 
 
-def run_case(case: dict, make_llm) -> dict:
+def run_case(case: dict, make_llm, backend: str = "direct") -> dict:
     log = CallLog()
     car = Car(**case.get("setup", {}))
     app.dependency_overrides[get_car] = lambda: car
+    mcp = None
     try:
-        agent = Agent(make_llm(log.record), ToolExecutor(VehicleClient(TestClient(app))), log=log)
+        vehicle = VehicleClient(TestClient(app))
+        if backend == "mcp":
+            mcp = McpVehicleClient(build_server(ToolExecutor(vehicle)))
+        agent = Agent(make_llm(log.record), ToolExecutor(mcp or vehicle), log=log)
         history = [Message(**message) for message in case.get("history", [])]
         started = time.perf_counter()
         run = agent.run(case["request"], history=history)
@@ -40,6 +46,8 @@ def run_case(case: dict, make_llm) -> dict:
                 "error": f"{type(error).__name__}: {error}"[:300], "tools": [], "wall_ms": 0, "llm_calls": 0,
                 "llm_failed_attempts": 0, "fallbacks": 0, "input_tokens": 0, "output_tokens": 0}
     finally:
+        if mcp is not None:
+            mcp.close()
         app.dependency_overrides.clear()
     summary = log.summary()
     return {
@@ -49,9 +57,9 @@ def run_case(case: dict, make_llm) -> dict:
     }
 
 
-def run_all(cases: list[dict], make_llm) -> dict:
-    results = [run_case(case, make_llm) for case in cases]
-    return {"summary": summarise(results), "results": results}
+def run_all(cases: list[dict], make_llm, backend: str = "direct") -> dict:
+    results = [run_case(case, make_llm, backend) for case in cases]
+    return {"backend": backend, "summary": summarise(results), "results": results}
 
 
 def print_report(report: dict) -> None:
@@ -68,14 +76,15 @@ def main() -> None:
     parser.add_argument("--providers", default="gemini", help="comma list; the first is primary, the rest are fallbacks")
     parser.add_argument("--cases", default=str(DEFAULT_CASES))
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--backend", choices=["direct", "mcp"], default="direct")
     args = parser.parse_args()
     names = [name.strip() for name in args.providers.split(",")]
     providers = [get_provider(name) for name in names]
     cases = load_cases(Path(args.cases))[: args.limit]
-    report = run_all(cases, lambda hook: ResilientProvider(providers, on_event=hook))
+    report = run_all(cases, lambda hook: ResilientProvider(providers, on_event=hook), args.backend)
     report["providers"] = [f"{provider.name}/{provider.model}" for provider in providers]
     RESULTS_DIR.mkdir(exist_ok=True)
-    out = RESULTS_DIR / f"agent_{'+'.join(names)}_{datetime.now():%Y%m%d_%H%M%S}.json"
+    out = RESULTS_DIR / f"agent_{'+'.join(names)}_{args.backend}_{datetime.now():%Y%m%d_%H%M%S}.json"
     out.write_text(json.dumps(report, indent=2))
     print_report(report)
     print(f"saved {out}")

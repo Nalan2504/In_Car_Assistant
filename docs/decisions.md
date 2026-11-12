@@ -52,3 +52,9 @@
 
 ## Pending decision: relative temperature requests, ask vs default step
 - Current rule (learner's): "make it warmer" with no amount makes the agent read the temperature and ask by how many degrees. Cases `warmer_ask` and `warmer_by_two` pass under it. Compare with a default step (e.g. 2 degrees) on the same cases in Week 10.
+
+## Decision: Put the vehicle behind an MCP server; the agent is an MCP client (Week 3)
+- Options: (a) keep direct HTTP tool calls from the agent; (b) vehicle MCP server in front of the API, agent talks MCP (in memory in tests/eval, stdio subprocess in real use).
+- What I measured: 15 eval cases through MCP (in-memory), same model, 1 run: 15/15, tool selection 100%, arguments 100%. Overhead with no LLM, 200 calls of `get_range_km`: direct real HTTP 0.49 ms median, MCP over stdio subprocess + real HTTP 1.17 ms (about +0.7 ms), one-time start-up 225 ms. A normal LLM call takes 1,000-2,500 ms, so MCP adds well under 0.1% to a request. The eval's median wall time was 18 s via MCP vs 2.5 s direct, but that comparison is NOT controlled: that run had 4 failed attempts (rate-limit waits) vs 1; repeat interleaved in Week 10 before drawing conclusions.
+- Result: no accuracy change; negligible protocol overhead.
+- Choice and why: (b) as the integration boundary. Tools are defined once (`agent/tools.py`) and feed both the agent and the server, with input schemas generated from the same Pydantic models as the API. Any MCP client can use the car without custom code. The read-retry/write-never policy lives inside the server, so it holds for every client. Keep the direct path for comparison runs. MCP tool annotations are only hints (the spec says clients must treat them as untrusted), so safety stays in the executor and the API.

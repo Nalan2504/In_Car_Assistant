@@ -128,3 +128,17 @@ def test_the_runner_survives_a_crashing_llm_factory():
 def test_the_cases_file_is_valid_json_lines():
     for line in Path(DEFAULT_CASES).read_text().splitlines():
         json.loads(line)
+
+
+def test_the_runner_gives_the_same_verdict_through_mcp():
+    replies = [reply("set_cabin_temperature", celsius=22), reply(text="Set to 22.")]
+    direct = run_case(case_by_id("temp_exact"), lambda hook: FakeProvider(list(replies)), backend="direct")
+    through_mcp = run_case(case_by_id("temp_exact"), lambda hook: FakeProvider(list(replies)), backend="mcp")
+    assert direct["success"] is True and through_mcp["success"] is True
+    assert direct["tools"] == through_mcp["tools"] == ["set_cabin_temperature"]
+
+
+def test_a_rejected_write_is_scored_the_same_through_mcp():
+    replies = [reply("set_cabin_temperature", celsius=99), reply(text="Too hot.")]
+    result = run_case(case_by_id("temp_out_of_range"), lambda hook: FakeProvider(replies), backend="mcp")
+    assert result["success"] is True
