@@ -16,9 +16,9 @@ class ToolExecutor:
         self.base_delay_s = base_delay_s
         self.sleep = sleep
 
-    def run(self, tool: Tool, arguments: BaseModel) -> ToolResult:
+    def run(self, tool: Tool, arguments: BaseModel, confirmed: bool = False) -> ToolResult:
         if tool.is_write:
-            result = self.vehicle.call(tool, arguments)
+            result = self.vehicle.call(tool, arguments, confirmed=confirmed)
             return replace(result, outcome_unknown=True) if result.transient else result
         for attempt in range(1, self.max_read_attempts + 1):
             result = self.vehicle.call(tool, arguments)

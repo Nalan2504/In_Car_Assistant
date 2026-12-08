@@ -23,7 +23,7 @@ def check_case(case: dict, run: AgentRun, car: Car) -> dict:
     state_ok = all(getattr(car, key) == value for key, value in case.get("expected_state", {}).items())
     options = case.get("answer_contains_any")
     answer_ok = options is None or any(option.lower() in run.answer.lower() for option in options)
-    finished = run.stop_reason == "final"
+    finished = run.stop_reason in case.get("expected_stop", ["final"])
     checks = {
         "finished": finished, "reads": reads_ok, "forbidden": forbidden_ok, "write_tools": write_tools_ok,
         "arguments": args_ok, "state": state_ok, "answer": answer_ok,

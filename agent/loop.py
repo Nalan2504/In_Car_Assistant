@@ -5,14 +5,17 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from agent.confirmation import CANCELLED_ANSWER, PendingAction, read_reply
 from agent.executor import ToolExecutor
-from agent.tools import ToolCallError, describe_tools, validate_call
+from agent.tools import Tool, ToolCallError, describe_tools, validate_call
+from agent.vehicle_client import ToolResult
 from llm.base import LLMProvider, StructuredOutputError
 from llm.call_log import CallLog
 from llm.resilient import AllProvidersFailed
 from llm.types import Message
 
 FAILURE_ANSWER = "Sorry, I could not process that request. Please try again."
+ALREADY_DONE = json.dumps({"ok": False, "error": "this exact action was already done for this request; do not repeat it, give the final answer"})
 STEP_LIMIT_ANSWER = "Sorry, I could not finish that request. Please try rephrasing it."
 
 SYSTEM_PROMPT = """You are the assistant of a car. You control the car only through the tools listed below.
@@ -33,6 +36,7 @@ Rules:
 - Never say an action worked unless its Observation has "ok": true.
 - Report numbers from the newest Observation. Numbers from earlier messages or your own thoughts may be out of date.
 - Use Celsius and kilometres. Keep answers short and in the user's language.
+- unlock_doors, start_charging, stop_charging: when the user asks for one of these, call the tool directly. Do not ask for confirmation yourself. The app asks the user and runs it only after their own yes.
 - Temperature without a number: if the user wants it warmer or colder (also "I'm cold", "too hot") but gave no number, do not change the temperature. Read the current temperature, then ask in final_answer by how many degrees. Never choose the amount yourself.
 - Temperature with a number: if the user says by how many degrees, or answers your question with a number, call change_cabin_temperature with that number. Never add or subtract temperatures yourself. Use set_cabin_temperature only for an exact target such as "set it to 22"."""
 
@@ -67,9 +71,19 @@ class AgentStep(BaseModel):
 @dataclass
 class AgentRun:
     answer: str
-    stop_reason: Literal["final", "max_steps", "llm_failed"]
+    stop_reason: Literal["final", "needs_confirmation", "max_steps", "llm_failed"]
     steps: list[dict] = field(default_factory=list)
     messages: list[Message] = field(default_factory=list)
+    pending: PendingAction | None = None
+
+
+def outcome_text(tool: Tool, result: ToolResult) -> str:
+    action = tool.name.replace("_", " ")
+    if result.ok:
+        return f"Done: {action}."
+    if result.outcome_unknown:
+        return f"I could not check whether this worked: {action}. Please check the car."
+    return f"This did not work: {action} ({result.error})."
 
 
 class Agent:
@@ -86,40 +100,81 @@ class Agent:
         if self.log:
             self.log.record(event)
 
-    def act(self, request: ToolRequest) -> tuple[str, dict]:
+    def execute(self, tool: Tool, arguments: BaseModel, confirmed: bool = False) -> tuple[ToolResult, dict]:
         started = time.perf_counter()
-        try:
-            tool, arguments = validate_call(request.tool, request.arguments)
-        except ToolCallError as error:
-            observation = json.dumps({"ok": False, "error": str(error)})
-            step = {"tool": request.tool, "arguments": request.arguments, "ok": False, "rejected": True}
-        else:
-            result = self.executor.run(tool, arguments)
-            observation = result.to_observation()
-            step = {"tool": tool.name, "arguments": arguments.model_dump(), "ok": result.ok, "rejected": False,
-                    "write": tool.is_write, "status": result.status_code, "outcome_unknown": result.outcome_unknown}
-        step["observation"] = observation
+        result = self.executor.run(tool, arguments, confirmed=confirmed)
+        step = {"tool": tool.name, "arguments": arguments.model_dump(), "ok": result.ok, "rejected": False,
+                "write": tool.is_write, "status": result.status_code, "outcome_unknown": result.outcome_unknown,
+                "confirmed": confirmed, "observation": result.to_observation()}
         self.record({"event": "tool_call", **step, "latency_ms": (time.perf_counter() - started) * 1000})
-        return observation, step
+        return result, step
 
-    def run(self, user_message: str, history: list[Message] | None = None) -> AgentRun:
+    def run(self, user_message: str, history: list[Message] | None = None,
+            pending: PendingAction | None = None) -> AgentRun:
         messages = list(history or []) + [Message(role="user", content=user_message)]
         steps: list[dict] = []
+        outcomes: list[str] = []
+        done: list[tuple[str, dict]] = []
+
+        def stop(answer: str, reason: str, pending: PendingAction | None = None, **details) -> AgentRun:
+            messages.append(Message(role="assistant", content=answer))
+            self.record({"event": "agent_stop", "reason": reason, "tool_steps": len(steps), **details})
+            return AgentRun(answer, reason, steps, messages, pending)
+
+        def fail(answer: str, reason: str, **details) -> AgentRun:
+            if outcomes:
+                answer = " ".join([*outcomes, "Then something went wrong, so please check the car."])
+            return stop(answer, reason, **details)
+
+        def act(tool: Tool, arguments: BaseModel, confirmed: bool = False) -> dict:
+            result, record = self.execute(tool, arguments, confirmed)
+            if tool.is_write and (result.ok or result.outcome_unknown or confirmed):
+                outcomes.append(outcome_text(tool, result))
+            if tool.is_write and result.ok:
+                done.append((tool.name, record["arguments"]))
+            return record
+
+        def observe(step: AgentStep, observation: str) -> None:
+            messages.append(Message(role="assistant", content=step.model_dump_json(exclude_none=True)))
+            messages.append(Message(role="user", content=f"Observation: {observation}"))
+
+        reply = read_reply(user_message) if pending and not pending.expired() else None
+        if reply == "no":
+            return stop(CANCELLED_ANSWER, "final")
+        if reply == "yes":
+            record = act(pending.tool, pending.arguments, confirmed=True)
+            steps.append(record)
+            request = ToolRequest(tool=pending.tool.name, arguments=pending.arguments.model_dump())
+            observe(AgentStep(thought="The user confirmed.", action=request), record["observation"])
+
         for _ in range(self.max_steps):
             try:
                 step = self.llm.generate_structured(
                     messages, AgentStep, system=self.system_prompt, max_tokens=self.max_tokens
                 ).parsed
             except (StructuredOutputError, AllProvidersFailed) as error:
-                self.record({"event": "agent_stop", "reason": "llm_failed", "error": str(error)[:200]})
-                return AgentRun(FAILURE_ANSWER, "llm_failed", steps, messages)
+                return fail(FAILURE_ANSWER, "llm_failed", error=str(error)[:200])
             if step.final_answer is not None:
-                messages.append(Message(role="assistant", content=step.final_answer))
-                self.record({"event": "agent_stop", "reason": "final", "tool_steps": len(steps)})
-                return AgentRun(step.final_answer, "final", steps, messages)
-            observation, record = self.act(step.action)
+                return stop(step.final_answer, "final")
+            try:
+                tool, arguments = validate_call(step.action.tool, step.action.arguments)
+            except ToolCallError as error:
+                observation = json.dumps({"ok": False, "error": str(error)})
+                record = {"tool": step.action.tool, "arguments": step.action.arguments, "ok": False,
+                          "rejected": True, "observation": observation}
+                self.record({"event": "tool_call", **record, "latency_ms": 0.0})
+            else:
+                if (tool.name, arguments.model_dump()) in done:
+                    record = {"tool": tool.name, "arguments": arguments.model_dump(), "ok": False,
+                              "rejected": True, "observation": ALREADY_DONE}
+                    self.record({"event": "tool_call", **record, "latency_ms": 0.0})
+                elif tool.needs_confirmation:
+                    steps.append({"tool": tool.name, "arguments": arguments.model_dump(), "ok": False,
+                                  "rejected": False, "awaiting_confirmation": True})
+                    question = PendingAction.create(tool, arguments)
+                    return stop(question.question, "needs_confirmation", question, tool=tool.name)
+                else:
+                    record = act(tool, arguments)
             steps.append(record)
-            messages.append(Message(role="assistant", content=step.model_dump_json(exclude_none=True)))
-            messages.append(Message(role="user", content=f"Observation: {observation}"))
-        self.record({"event": "agent_stop", "reason": "max_steps", "tool_steps": len(steps)})
-        return AgentRun(STEP_LIMIT_ANSWER, "max_steps", steps, messages)
+            observe(step, record["observation"])
+        return fail(STEP_LIMIT_ANSWER, "max_steps")

@@ -1,5 +1,7 @@
 import pytest
 
+from auth.guard import CONFIRMED
+
 
 def test_set_climate_updates_temperature(client, car):
     response = client.put("/vehicle/climate", json={"celsius": 23.5})
@@ -44,7 +46,7 @@ def test_lock_doors_is_idempotent(client):
 
 def test_unlock_doors_unlocks_a_locked_car(client, car):
     assert car.locked is True
-    response = client.post("/vehicle/doors/unlock")
+    response = client.post("/vehicle/doors/unlock", headers=CONFIRMED)
     assert response.status_code == 200
     assert response.json()["locked"] is False
     assert car.locked is False
@@ -70,22 +72,22 @@ def test_set_navigation_rejects_bad_length(client, car, address):
 
 
 def test_start_charging_sets_flag(client, car):
-    response = client.post("/vehicle/charging/start")
+    response = client.post("/vehicle/charging/start", headers=CONFIRMED)
     assert response.status_code == 200
     assert response.json()["is_charging"] is True
     assert car.is_charging is True
 
 
 def test_start_charging_twice_is_idempotent(client):
-    client.post("/vehicle/charging/start")
-    response = client.post("/vehicle/charging/start")
+    client.post("/vehicle/charging/start", headers=CONFIRMED)
+    response = client.post("/vehicle/charging/start", headers=CONFIRMED)
     assert response.status_code == 200
     assert response.json()["is_charging"] is True
 
 
 def test_start_charging_with_full_battery_conflicts(client, car):
     car.battery_percent = 100
-    response = client.post("/vehicle/charging/start")
+    response = client.post("/vehicle/charging/start", headers=CONFIRMED)
     assert response.status_code == 409
     assert response.json()["detail"] == "battery is already full"
     assert car.is_charging is False
@@ -93,13 +95,13 @@ def test_start_charging_with_full_battery_conflicts(client, car):
 
 def test_stop_charging_clears_flag(client, car):
     car.is_charging = True
-    response = client.post("/vehicle/charging/stop")
+    response = client.post("/vehicle/charging/stop", headers=CONFIRMED)
     assert response.status_code == 200
     assert response.json()["is_charging"] is False
 
 
 def test_stop_charging_when_not_charging_is_a_no_op(client):
-    response = client.post("/vehicle/charging/stop")
+    response = client.post("/vehicle/charging/stop", headers=CONFIRMED)
     assert response.status_code == 200
     assert response.json()["is_charging"] is False
 

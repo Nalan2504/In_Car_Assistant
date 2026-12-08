@@ -13,7 +13,7 @@ class ScriptedVehicle:
         self.results = list(results)
         self.calls = 0
 
-    def call(self, tool, arguments):
+    def call(self, tool, arguments, confirmed=False):
         self.calls += 1
         return self.results.pop(0)
 
@@ -76,7 +76,7 @@ class TimingOutHttp:
     def __init__(self):
         self.requests = 0
 
-    def request(self, method, url, json=None):
+    def request(self, method, url, json=None, headers=None):
         self.requests += 1
         raise httpx.ReadTimeout("slow")
 

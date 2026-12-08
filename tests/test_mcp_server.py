@@ -6,6 +6,7 @@ import pytest
 from mcp import Client
 
 from agent.executor import ToolExecutor
+from agent.mcp_client import CONFIRMED_META
 from agent.tools import TOOLS
 from agent.vehicle_client import VehicleClient
 from mcp_server.server import build_server
@@ -28,8 +29,8 @@ def list_tools(server):
     return with_client(server, lambda client: client.list_tools()).tools
 
 
-def call(server, name, arguments=None):
-    return with_client(server, lambda client: client.call_tool(name, arguments or {}))
+def call(server, name, arguments=None, meta=None):
+    return with_client(server, lambda client: client.call_tool(name, arguments or {}, meta=meta))
 
 
 def text_of(result):
@@ -46,7 +47,7 @@ class FakeHttp:
         self.responses = list(responses)
         self.requests = 0
 
-    def request(self, method, url, json=None):
+    def request(self, method, url, json=None, headers=None):
         self.requests += 1
         response = self.responses.pop(0)
         if isinstance(response, Exception):
@@ -106,7 +107,7 @@ def test_an_unknown_tool_is_an_error_result_not_a_crash(client):
 
 def test_an_api_conflict_is_an_error_with_the_status_in_the_message(client, car):
     car.battery_percent = 100
-    result = call(make_server(client), "start_charging")
+    result = call(make_server(client), "start_charging", meta={CONFIRMED_META: True})
     assert result.is_error is True
     payload = error_payload(result)
     assert (payload["status"], payload["error"]) == (409, "battery is already full")

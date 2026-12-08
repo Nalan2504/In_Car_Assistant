@@ -8,7 +8,7 @@ from agent.executor import ToolExecutor
 from agent.tools import TOOLS, validate_call
 from agent.vehicle_client import VehicleClient
 from auth.create_keys import add_missing_keys
-from auth.guard import HEADER
+from auth.guard import CONFIRMED, HEADER
 from auth.keys import READ_VAR, WRITE_VAR, KeyRing
 from tests.conftest import READ_KEY, WRITE_KEY
 from vehicle_api.main import app
@@ -53,7 +53,7 @@ def test_the_read_key_cannot_change_anything(reader, car, method, path):
 
 def test_the_write_key_can_read_and_write(client, car):
     assert client.get("/vehicle").status_code == 200
-    assert client.post("/vehicle/doors/unlock").status_code == 200
+    assert client.post("/vehicle/doors/unlock", headers=CONFIRMED).status_code == 200
     assert car.locked is False
 
 

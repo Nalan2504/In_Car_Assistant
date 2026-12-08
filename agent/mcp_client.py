@@ -8,6 +8,8 @@ from pydantic import BaseModel
 from agent.tools import Tool
 from agent.vehicle_client import ToolResult
 
+CONFIRMED_META = "car-assistant/user-confirmed"
+
 
 def error_payload(text: str) -> dict | None:
     start = text.find("{")
@@ -68,9 +70,10 @@ class McpVehicleClient:
     def run(self, coroutine):
         return asyncio.run_coroutine_threadsafe(coroutine, self.loop).result(self.timeout_s)
 
-    def call(self, tool: Tool, arguments: BaseModel) -> ToolResult:
+    def call(self, tool: Tool, arguments: BaseModel, confirmed: bool = False) -> ToolResult:
+        meta = {CONFIRMED_META: True} if confirmed else None
         try:
-            result = self.run(self.client.call_tool(tool.name, arguments.model_dump(mode="json")))
+            result = self.run(self.client.call_tool(tool.name, arguments.model_dump(mode="json"), meta=meta))
         except TimeoutError:
             return ToolResult(ok=False, error="the MCP server timed out", transient=True)
         except Exception as error:

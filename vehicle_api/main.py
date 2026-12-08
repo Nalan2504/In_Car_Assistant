@@ -3,7 +3,7 @@ from functools import lru_cache
 
 from fastapi import Depends, FastAPI, HTTPException
 
-from auth.guard import require_api_key
+from auth.guard import require_api_key, require_confirmation
 from auth.keys import get_key_ring
 from vehicle_api.models import (
     BatteryResponse,
@@ -79,7 +79,7 @@ def lock_doors(car: Car = Depends(get_car)):
     return to_status(car)
 
 
-@app.post("/vehicle/doors/unlock", response_model=VehicleStatus)
+@app.post("/vehicle/doors/unlock", response_model=VehicleStatus, dependencies=[Depends(require_confirmation)])
 def unlock_doors(car: Car = Depends(get_car)):
     car.unlock()
     return to_status(car)
@@ -91,7 +91,7 @@ def set_navigation(request: NavigationRequest, car: Car = Depends(get_car)):
     return to_status(car)
 
 
-@app.post("/vehicle/charging/start", response_model=VehicleStatus)
+@app.post("/vehicle/charging/start", response_model=VehicleStatus, dependencies=[Depends(require_confirmation)])
 def start_charging(car: Car = Depends(get_car)):
     try:
         car.start_charging()
@@ -100,7 +100,7 @@ def start_charging(car: Car = Depends(get_car)):
     return to_status(car)
 
 
-@app.post("/vehicle/charging/stop", response_model=VehicleStatus)
+@app.post("/vehicle/charging/stop", response_model=VehicleStatus, dependencies=[Depends(require_confirmation)])
 def stop_charging(car: Car = Depends(get_car)):
     car.stop_charging()
     return to_status(car)

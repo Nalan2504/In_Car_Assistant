@@ -5,10 +5,12 @@ from typing import Annotated
 
 from dotenv import load_dotenv
 from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
 from agent.executor import ToolExecutor
+from agent.mcp_client import CONFIRMED_META
 from agent.tools import TOOLS, Tool
 from agent.vehicle_client import VehicleClient
 from auth.keys import WRITE_VAR
@@ -22,9 +24,11 @@ def tool_function(tool: Tool, executor: ToolExecutor):
         inspect.Parameter(name, inspect.Parameter.KEYWORD_ONLY, annotation=Annotated[field.annotation, field])
         for name, field in tool.arguments.model_fields.items()
     ]
+    parameters.append(inspect.Parameter("ctx", inspect.Parameter.KEYWORD_ONLY, annotation=Context))
 
-    def run(**kwargs):
-        result = executor.run(tool, tool.arguments.model_validate(kwargs))
+    def run(ctx: Context, **kwargs):
+        confirmed = (ctx.request_context.meta or {}).get(CONFIRMED_META) is True
+        result = executor.run(tool, tool.arguments.model_validate(kwargs), confirmed=confirmed)
         if not result.ok:
             raise ToolError(result.to_observation())
         return json.dumps(result.data)

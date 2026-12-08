@@ -28,7 +28,7 @@ def server_for(http):
 
 def run(mcp, name, arguments=None):
     tool, parsed = validate_call(name, arguments)
-    return mcp.call(tool, parsed)
+    return mcp.call(tool, parsed, confirmed=tool.needs_confirmation)
 
 
 def test_error_payload_is_found_after_the_sdk_prefix():
@@ -82,7 +82,7 @@ def test_a_write_timeout_keeps_its_unknown_outcome_without_extra_retries():
     class Http:
         requests = 0
 
-        def request(self, method, url, json=None):
+        def request(self, method, url, json=None, headers=None):
             Http.requests += 1
             raise httpx.ReadTimeout("slow")
 

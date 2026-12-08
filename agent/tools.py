@@ -22,6 +22,11 @@ class Tool:
     arguments: type[BaseModel]
     method: Literal["GET", "POST", "PUT"]
     path: str
+    confirm_question: str | None = None
+
+    @property
+    def needs_confirmation(self) -> bool:
+        return self.confirm_question is not None
 
     @property
     def is_write(self) -> bool:
@@ -95,12 +100,13 @@ TOOLS: dict[str, Tool] = {
             description=(
                 "Unlock all vehicle doors. Use ONLY when the user explicitly asks to unlock the car or let "
                 "someone in. Do NOT use it for temperature, comfort or weather requests such as \"I'm cold\" "
-                "(use set_cabin_temperature instead). Safety-critical: needs explicit user confirmation before "
-                "it runs. Changes the car."
+                "(use set_cabin_temperature instead). Safety-critical: the app asks the user for "
+                "confirmation before it runs. Changes the car."
             ),
             arguments=NoArguments,
             method="POST",
             path="/vehicle/doors/unlock",
+            confirm_question="Do you want me to unlock all doors?",
         ),
         Tool(
             name="set_navigation_destination",
@@ -121,6 +127,7 @@ TOOLS: dict[str, Tool] = {
             arguments=NoArguments,
             method="POST",
             path="/vehicle/charging/start",
+            confirm_question="Do you want me to start charging?",
         ),
         Tool(
             name="stop_charging",
@@ -128,6 +135,7 @@ TOOLS: dict[str, Tool] = {
             arguments=NoArguments,
             method="POST",
             path="/vehicle/charging/stop",
+            confirm_question="Do you want me to stop charging?",
         ),
     ]
 }

@@ -5,7 +5,7 @@ import httpx
 from pydantic import BaseModel
 
 from agent.tools import Tool
-from auth.guard import HEADER
+from auth.guard import CONFIRMED, HEADER
 
 
 @dataclass(frozen=True)
@@ -62,10 +62,10 @@ class VehicleClient:
     def for_url(cls, base_url: str, api_key: str, timeout_s: float = 10.0) -> "VehicleClient":
         return cls(httpx.Client(base_url=base_url, headers={HEADER: api_key}, timeout=timeout_s))
 
-    def call(self, tool: Tool, arguments: BaseModel) -> ToolResult:
+    def call(self, tool: Tool, arguments: BaseModel, confirmed: bool = False) -> ToolResult:
         body = None if tool.method == "GET" else (arguments.model_dump(mode="json") or None)
         try:
-            response = self.http.request(tool.method, tool.path, json=body)
+            response = self.http.request(tool.method, tool.path, json=body, headers=CONFIRMED if confirmed else None)
         except httpx.TimeoutException:
             return ToolResult(ok=False, error="the vehicle API timed out", transient=True)
         except httpx.TransportError:

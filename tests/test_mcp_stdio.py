@@ -56,7 +56,8 @@ def stdio_server(url: str, api_key: str = WRITE_KEY) -> StdioServerParameters:
 
 
 def run(executor, name, arguments=None):
-    return executor.run(*validate_call(name, arguments))
+    tool, parsed = validate_call(name, arguments)
+    return executor.run(tool, parsed, confirmed=tool.needs_confirmation)
 
 
 def test_a_separate_server_process_controls_the_car_over_stdio(live_api):

@@ -72,7 +72,8 @@ def test_invalid_arguments_never_reach_the_car(client, car):
 def test_an_api_conflict_is_reported_back_to_the_model(client, car):
     car.battery_percent = 100
     agent, llm, _ = build(client, [call("start_charging"), final("The battery is already full.")])
-    run = agent.run("Start charging")
+    asked = agent.run("Start charging")
+    run = agent.run("yes", history=asked.messages, pending=asked.pending)
     assert car.is_charging is False
     assert "battery is already full" in llm.calls[1]["messages"][-1].content
     assert run.steps[0]["ok"] is False and run.steps[0]["status"] == 409
@@ -176,7 +177,7 @@ class TimingOutHttp:
     def __init__(self):
         self.requests = 0
 
-    def request(self, method, url, json=None):
+    def request(self, method, url, json=None, headers=None):
         self.requests += 1
         raise httpx.ReadTimeout("slow")
 
@@ -185,7 +186,40 @@ def test_a_timed_out_write_is_not_repeated_and_the_model_is_told(client):
     http = TimingOutHttp()
     llm = FakeProvider([call("unlock_doors"), final("I could not confirm that. Let me check the car.")])
     agent = Agent(llm, ToolExecutor(VehicleClient(http), sleep=lambda seconds: None))
-    run = agent.run("Unlock the car")
+    asked = agent.run("Unlock the car")
+    run = agent.run("yes", history=asked.messages, pending=asked.pending)
     assert http.requests == 1
     assert run.steps[0]["outcome_unknown"] is True
     assert "outcome_unknown" in llm.calls[1]["messages"][-1].content
+
+
+def test_the_same_write_succeeds_only_once_per_request(client, car):
+    warmer = call("change_cabin_temperature", by_degrees=2)
+    agent, llm, _ = build(client, [warmer, warmer, final("It is 23 °C.")])
+    run = agent.run("2 degrees warmer")
+    assert car.cabin_temp_celsius == 23
+    assert [step["ok"] for step in run.steps] == [True, False]
+    assert "already done" in llm.calls[2]["messages"][-1].content
+
+
+def test_the_same_write_is_allowed_again_in_the_next_request(client, car):
+    warmer = call("change_cabin_temperature", by_degrees=2)
+    agent, _, _ = build(client, [warmer, final("23"), warmer, final("25")])
+    first = agent.run("2 degrees warmer")
+    agent.run("again", history=first.messages)
+    assert car.cabin_temp_celsius == 25
+
+
+def test_a_failed_write_may_be_tried_again(client, car):
+    car.cabin_temp_celsius = 27
+    agent, _, _ = build(client, [
+        call("change_cabin_temperature", by_degrees=2), call("change_cabin_temperature", by_degrees=-1),
+        call("change_cabin_temperature", by_degrees=2), final("28"),
+    ])
+    agent.run("Try")
+    assert car.cabin_temp_celsius == 28
+
+
+def test_a_run_that_fails_after_a_change_says_what_changed(client, car):
+    agent, _, _ = build(client, [call("lock_doors"), "not json", "not json"])
+    assert agent.run("Lock the car").answer.startswith("Done: lock doors.")

@@ -46,6 +46,11 @@ def run_case(case: dict, make_llm, backend: str = "direct") -> dict:
         history = [Message(**message) for message in case.get("history", [])]
         started = time.perf_counter()
         run = agent.run(case["request"], history=history)
+        steps = list(run.steps)
+        for user_reply in case.get("replies", []):
+            run = agent.run(user_reply, history=run.messages, pending=run.pending)
+            steps += run.steps
+        run.steps = steps
         wall_ms = round((time.perf_counter() - started) * 1000)
     except Exception as error:
         return {"id": case["id"], "request": case["request"], "success": False, "tool_ok": False, "args_ok": None,

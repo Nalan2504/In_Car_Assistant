@@ -14,7 +14,7 @@ class FakeHttp:
         self.error = error
         self.requests = []
 
-    def request(self, method, url, json=None):
+    def request(self, method, url, json=None, headers=None):
         self.requests.append((method, url, json))
         if self.error:
             raise self.error
@@ -23,7 +23,7 @@ class FakeHttp:
 
 def run(vehicle, name, arguments=None):
     tool, parsed = validate_call(name, arguments)
-    return vehicle.call(tool, parsed)
+    return vehicle.call(tool, parsed, confirmed=tool.needs_confirmation)
 
 
 def test_get_tool_returns_the_status(client):
