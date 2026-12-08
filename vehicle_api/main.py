@@ -1,7 +1,10 @@
+from contextlib import asynccontextmanager
 from functools import lru_cache
 
 from fastapi import Depends, FastAPI, HTTPException
 
+from auth.guard import require_api_key
+from auth.keys import get_key_ring
 from vehicle_api.models import (
     BatteryResponse,
     ClimateChangeRequest,
@@ -13,7 +16,14 @@ from vehicle_api.models import (
 )
 from vehicle_api.state import Car, ChargingError, TemperatureLimitError
 
-app = FastAPI(title="Mock Vehicle API")
+
+@asynccontextmanager
+async def check_keys_at_startup(app: FastAPI):
+    get_key_ring()
+    yield
+
+
+app = FastAPI(title="Mock Vehicle API", dependencies=[Depends(require_api_key)], lifespan=check_keys_at_startup)
 
 
 @lru_cache

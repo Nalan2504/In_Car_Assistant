@@ -1,5 +1,6 @@
 import argparse
 import json
+import secrets
 import time
 from datetime import datetime
 from pathlib import Path
@@ -10,6 +11,8 @@ from agent.executor import ToolExecutor
 from agent.loop import Agent
 from agent.mcp_client import McpVehicleClient
 from agent.vehicle_client import VehicleClient
+from auth.guard import HEADER
+from auth.keys import KeyRing, get_key_ring
 from eval.scoring import check_case, summarise
 from llm.call_log import CallLog
 from llm.config import get_provider
@@ -30,10 +33,13 @@ def load_cases(path: Path) -> list[dict]:
 def run_case(case: dict, make_llm, backend: str = "direct") -> dict:
     log = CallLog()
     car = Car(**case.get("setup", {}))
+    write_key = secrets.token_urlsafe(32)
+    key_ring = KeyRing(read_key=secrets.token_urlsafe(32), write_key=write_key)
     app.dependency_overrides[get_car] = lambda: car
+    app.dependency_overrides[get_key_ring] = lambda: key_ring
     mcp = None
     try:
-        vehicle = VehicleClient(TestClient(app))
+        vehicle = VehicleClient(TestClient(app, headers={HEADER: write_key}))
         if backend == "mcp":
             mcp = McpVehicleClient(build_server(ToolExecutor(vehicle)))
         agent = Agent(make_llm(log.record), ToolExecutor(mcp or vehicle), log=log)

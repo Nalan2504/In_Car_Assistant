@@ -5,6 +5,7 @@ import httpx
 from pydantic import BaseModel
 
 from agent.tools import Tool
+from auth.guard import HEADER
 
 
 @dataclass(frozen=True)
@@ -58,8 +59,8 @@ class VehicleClient:
         self.http = http
 
     @classmethod
-    def for_url(cls, base_url: str, timeout_s: float = 10.0) -> "VehicleClient":
-        return cls(httpx.Client(base_url=base_url, timeout=timeout_s))
+    def for_url(cls, base_url: str, api_key: str, timeout_s: float = 10.0) -> "VehicleClient":
+        return cls(httpx.Client(base_url=base_url, headers={HEADER: api_key}, timeout=timeout_s))
 
     def call(self, tool: Tool, arguments: BaseModel) -> ToolResult:
         body = None if tool.method == "GET" else (arguments.model_dump(mode="json") or None)
