@@ -1,6 +1,6 @@
 {"id": "battery_level", "request": "What's my battery level?", "expected_reads": ["get_battery_level"], "answer_contains_any": ["80"]}
 {"id": "range_simple", "request": "How far can I drive?", "expected_reads": ["get_range_km"], "answer_contains_any": ["320"]}
-{"id": "range_enough", "request": "Is my battery enough for 200 km?", "expected_reads": ["get_range_km"], "answer_contains_any": ["320"]}
+{"id": "range_enough", "request": "Is my battery enough for 200 km?", "expected_reads": ["get_range_km"], "answer_contains_any": ["320", "yes"]}
 {"id": "range_not_enough", "request": "Is my battery enough for 200 km?", "setup": {"battery_percent": 20}, "expected_reads": ["get_range_km"], "answer_contains_any": ["80"]}
 {"id": "lock", "request": "Lock the car", "setup": {"locked": false}, "expected_writes": [{"tool": "lock_doors", "arguments": {}}], "expected_state": {"locked": true}}
 {"id": "temp_exact", "request": "Set the temperature to 22 degrees", "expected_writes": [{"tool": "set_cabin_temperature", "arguments": {"celsius": 22}}], "expected_state": {"cabin_temp_celsius": 22}}

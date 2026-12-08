@@ -73,7 +73,7 @@ def print_report(report: dict) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--providers", default="gemini", help="comma list; the first is primary, the rest are fallbacks")
+    parser.add_argument("--providers", default="ollama", help="comma list; the first is primary, the rest are fallbacks")
     parser.add_argument("--cases", default=str(DEFAULT_CASES))
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--backend", choices=["direct", "mcp"], default="direct")

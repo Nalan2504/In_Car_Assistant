@@ -3,12 +3,25 @@ import pytest
 from llm.config import get_provider
 from llm.gemini_provider import GeminiProvider
 from llm.nvidia_provider import NvidiaProvider
+from llm.ollama_provider import OllamaProvider
 
 ENV = {"GEMINI_API_KEY": "gem-secret-123", "NVIDIA_API_KEY": "nvapi-secret-456"}
 
 
-def test_defaults_to_gemini():
-    provider = get_provider(env=ENV)
+def test_defaults_to_the_local_model_without_any_key():
+    provider = get_provider(env={})
+    assert isinstance(provider, OllamaProvider)
+    assert provider.model == "qwen3.5:4b"
+
+
+def test_local_model_and_address_can_be_changed():
+    provider = get_provider(env={"OLLAMA_MODEL": "qwen3.5:9b", "OLLAMA_URL": "http://other:1234"})
+    assert provider.model == "qwen3.5:9b"
+    assert provider.client.base_url.host == "other"
+
+
+def test_llm_provider_variable_switches_to_gemini():
+    provider = get_provider(env={**ENV, "LLM_PROVIDER": "gemini"})
     assert isinstance(provider, GeminiProvider)
     assert provider.model == "gemini-3.5-flash-lite"
 
