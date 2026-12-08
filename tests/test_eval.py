@@ -22,9 +22,9 @@ def finished(answer="done", *steps):
     return AgentRun(answer, "final", list(steps), [])
 
 
-def test_there_are_twenty_cases_with_unique_ids():
-    assert len(CASES) == 20
-    assert len({case["id"] for case in CASES}) == 20
+def test_there_are_twenty_one_cases_with_unique_ids():
+    assert len(CASES) == 21
+    assert len({case["id"] for case in CASES}) == 21
 
 
 def test_every_case_only_uses_known_tools_and_car_fields():

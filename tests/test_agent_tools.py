@@ -11,6 +11,7 @@ EXPECTED_NAMES = {
     "get_battery_level",
     "get_range_km",
     "set_cabin_temperature",
+    "change_cabin_temperature",
     "lock_doors",
     "unlock_doors",
     "set_navigation_destination",
@@ -28,7 +29,7 @@ def vehicle_routes():
     }
 
 
-def test_the_nine_expected_tools_exist():
+def test_the_ten_expected_tools_exist():
     assert set(TOOLS) == EXPECTED_NAMES
 
 
@@ -46,6 +47,7 @@ def test_only_reads_are_not_writes():
     writes = {name for name, tool in TOOLS.items() if tool.is_write}
     assert writes == {
         "set_cabin_temperature",
+        "change_cabin_temperature",
         "lock_doors",
         "unlock_doors",
         "set_navigation_destination",
@@ -125,15 +127,20 @@ def test_unlock_description_steers_comfort_requests_to_the_temperature_tool():
     assert "confirmation" in description
 
 
-def test_temperature_description_covers_relative_requests_and_units():
-    description = TOOLS["set_cabin_temperature"].description
-    assert "get_vehicle_status" in description
-    assert "ask" in description
-    assert "Fahrenheit" in description
-    assert "16 to 28" in description
+def test_temperature_descriptions_separate_exact_and_relative_requests():
+    exact = TOOLS["set_cabin_temperature"].description
+    relative = TOOLS["change_cabin_temperature"].description
+    assert "change_cabin_temperature" in exact and "Fahrenheit" in exact
+    assert "ask" in relative and "16 to 28" in relative
+
+
+@pytest.mark.parametrize("by_degrees", [-12.1, 12.1, "a bit", float("nan")])
+def test_bad_temperature_changes_are_rejected(by_degrees):
+    with pytest.raises(ToolCallError, match="by_degrees"):
+        validate_call("change_cabin_temperature", {"by_degrees": by_degrees})
 
 
 def test_every_tool_named_in_a_description_exists():
     for tool in TOOLS.values():
-        for mentioned in re.findall(r"\b(?:get|set|start|stop|lock|unlock)_[a-z_]+\b", tool.description):
+        for mentioned in re.findall(r"\b(?:get|set|change|start|stop|lock|unlock)_[a-z_]+\b", tool.description):
             assert mentioned in TOOLS, f"{tool.name} mentions unknown tool {mentioned}"

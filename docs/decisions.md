@@ -71,3 +71,10 @@
 - What I measured: `qwen3.5:4b`, temperature 0, 16 phrasings (English and German, should-ask and should-act, follow-up answers), one run: (a) 12/16, (b) 16/16. The wording of (b) was written before seeing these results. (c) was not built. Exam extended to 20 cases: 20/20 direct (median 3.9 s, p95 5.2 s) and 20/20 through MCP (3.7 s / 5.6 s).
 - Result: (b) fixed all four misses without asking when a number was given.
 - Choice and why: (b). A wrong comfort setting is harmless and code still enforces 16 to 28. (c) would need to understand number words in every language and "as warm as possible". Safety-critical actions do not get this treatment: their confirmation is enforced in code (Week 4).
+
+## Decision: A separate tool for relative temperature changes (2026-12-08)
+- Options: (a) the model reads the temperature, does the sum and calls `set_cabin_temperature`; (b) new tool `change_cabin_temperature(by_degrees)`, where the car does the sum.
+- What I measured: `qwen3.5:4b`, 14 requests with different starting temperatures, one run each. (a) 12/14: both misses used an old temperature from the chat; from 25 degrees, "2 warmer" gave 23. (b) 14/14.
+- Side effects found by the exam: 19/21 direct and 18/21 through MCP, because the model nested `final_answer` inside `action`. `AgentStep` now lifts it out, only when no tool is named. The model also reported a wrong new temperature; fixed with a short endpoint reply (previous and current value), a prompt rule, and answer checks in the exam.
+- Result: 21/21 direct (median 4.9 s, p95 6.8 s) and through MCP (4.7 s / 7.2 s). Slower than the 3.9 s before. Some exam cases were also used to tune the prompt, so this is not an unbiased score.
+- Choice and why: (b). Arithmetic on live state belongs in code. The call is not idempotent (+2 twice is +4), which the "never retry writes" rule already covers. The model still sometimes uses (a) after a fresh read, which gave correct results. Next option if JSON errors return: Ollama's schema-constrained output.

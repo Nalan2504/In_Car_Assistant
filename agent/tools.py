@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from vehicle_api.models import ClimateRequest, NavigationRequest
+from vehicle_api.models import ClimateChangeRequest, ClimateRequest, NavigationRequest
 
 
 class NoArguments(BaseModel):
@@ -63,14 +63,25 @@ TOOLS: dict[str, Tool] = {
             name="set_cabin_temperature",
             description=(
                 "Set the target cabin temperature to an absolute value in °C, from 16 to 28 (one point = 1 °C). "
-                "Never use Fahrenheit: convert it first. For 'warmer' or 'colder' there is no fixed amount: "
-                "read the current temperature with get_vehicle_status first, and if the user did not say by how "
-                "many degrees, ask them, then set the current value plus or minus that amount. "
-                "Never go outside 16 to 28. Changes the car."
+                "Use it only when the user names the temperature they want, such as 'set it to 22'. "
+                "For 'warmer' or 'colder' use change_cabin_temperature. "
+                "Never use Fahrenheit: convert it first. Changes the car."
             ),
             arguments=ClimateRequest,
             method="PUT",
             path="/vehicle/climate",
+        ),
+        Tool(
+            name="change_cabin_temperature",
+            description=(
+                "Make the cabin warmer or colder by a number of degrees (°C) from its current temperature. "
+                "'2 degrees warmer' is by_degrees 2, '3 degrees colder' is by_degrees -3. The car does the sum. "
+                "If the user did not say by how many degrees, ask them first. "
+                "Fails if the result would be outside 16 to 28. Changes the car."
+            ),
+            arguments=ClimateChangeRequest,
+            method="POST",
+            path="/vehicle/climate/change",
         ),
         Tool(
             name="lock_doors",

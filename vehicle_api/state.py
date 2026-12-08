@@ -1,7 +1,13 @@
+from vehicle_api.models import MAX_CELSIUS, MIN_CELSIUS
+
 MAX_RANGE_KM = 400.0
 
 
 class ChargingError(Exception):
+    pass
+
+
+class TemperatureLimitError(Exception):
     pass
 
 
@@ -18,6 +24,15 @@ class Car:
 
     def set_temperature(self, celsius):
         self.cabin_temp_celsius = celsius
+
+    def change_temperature(self, by_degrees):
+        target = round(self.cabin_temp_celsius + by_degrees, 1)
+        if not MIN_CELSIUS <= target <= MAX_CELSIUS:
+            raise TemperatureLimitError(
+                f"not changed: the cabin is at {self.cabin_temp_celsius:g} and would become {target:g}, "
+                f"but the allowed range is {MIN_CELSIUS} to {MAX_CELSIUS}"
+            )
+        self.cabin_temp_celsius = target
 
     def lock(self):
         self.locked = True

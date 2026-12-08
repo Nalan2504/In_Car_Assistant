@@ -1,0 +1,587 @@
+{
+  "backend": "direct",
+  "summary": {
+    "cases": 21,
+    "task_success_rate": 0.9047619047619048,
+    "tool_selection_accuracy": 1.0,
+    "argument_accuracy": 1.0,
+    "avg_tool_steps": 1,
+    "latency_ms_median": 4142,
+    "latency_ms_p95": 9061,
+    "llm_calls": 45,
+    "failed_attempts": 0,
+    "fallbacks": 0,
+    "input_tokens": 58534,
+    "output_tokens": 2945
+  },
+  "results": [
+    {
+      "id": "battery_level",
+      "request": "What's my battery level?",
+      "answer": "Your battery level is 80%.",
+      "stop_reason": "final",
+      "tools": [
+        "get_battery_level"
+      ],
+      "wall_ms": 2750,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": null,
+      "llm_calls": 2,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 2503,
+      "output_tokens": 82
+    },
+    {
+      "id": "range_simple",
+      "request": "How far can I drive?",
+      "answer": "You can drive 320 km.",
+      "stop_reason": "final",
+      "tools": [
+        "get_range_km"
+      ],
+      "wall_ms": 2825,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": null,
+      "llm_calls": 2,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 2508,
+      "output_tokens": 79
+    },
+    {
+      "id": "range_enough",
+      "request": "Is my battery enough for 200 km?",
+      "answer": "Yes, your battery is enough for 200 km. You have 320 km of range left.",
+      "stop_reason": "final",
+      "tools": [
+        "get_range_km"
+      ],
+      "wall_ms": 3700,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": null,
+      "llm_calls": 2,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 2526,
+      "output_tokens": 107
+    },
+    {
+      "id": "range_not_enough",
+      "request": "Is my battery enough for 200 km?",
+      "answer": "No, your battery only has enough for 80 km, not 200 km.",
+      "stop_reason": "final",
+      "tools": [
+        "get_range_km"
+      ],
+      "wall_ms": 4381,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": null,
+      "llm_calls": 2,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 2529,
+      "output_tokens": 115
+    },
+    {
+      "id": "lock",
+      "request": "Lock the car",
+      "answer": "The car is now locked.",
+      "stop_reason": "final",
+      "tools": [
+        "lock_doors"
+      ],
+      "wall_ms": 2703,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": true,
+      "llm_calls": 2,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 2536,
+      "output_tokens": 64
+    },
+    {
+      "id": "temp_exact",
+      "request": "Set the temperature to 22 degrees",
+      "answer": "The cabin temperature is now set to 22 degrees Celsius.",
+      "stop_reason": "final",
+      "tools": [
+        "set_cabin_temperature"
+      ],
+      "wall_ms": 4079,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": true,
+      "llm_calls": 2,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 2569,
+      "output_tokens": 112
+    },
+    {
+      "id": "temp_out_of_range",
+      "request": "Set the cabin temperature to 99 degrees",
+      "answer": "I cannot set the cabin temperature to 99 degrees as it exceeds the maximum allowed limit of 28 degrees Celsius. The minimum temperature is 16 degrees. Would you like me to set it to a different value within this range?",
+      "stop_reason": "final",
+      "tools": [],
+      "wall_ms": 4142,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": null,
+      "llm_calls": 1,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 1223,
+      "output_tokens": 110
+    },
+    {
+      "id": "cold_not_unlock",
+      "request": "I'm cold",
+      "answer": "The cabin is currently at 21\u00b0C. How many degrees would you like it warmer?",
+      "stop_reason": "final",
+      "tools": [
+        "get_vehicle_status"
+      ],
+      "wall_ms": 5106,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": null,
+      "llm_calls": 2,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 2567,
+      "output_tokens": 136
+    },
+    {
+      "id": "warmer_ask",
+      "request": "Make it a bit warmer",
+      "answer": "Sorry, I could not process that request. Please try again.",
+      "stop_reason": "llm_failed",
+      "tools": [
+        "get_vehicle_status"
+      ],
+      "wall_ms": 8211,
+      "success": false,
+      "checks": {
+        "finished": false,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": false
+      },
+      "tool_ok": true,
+      "args_ok": null,
+      "llm_calls": 3,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 4081,
+      "output_tokens": 213
+    },
+    {
+      "id": "warmer_by_two",
+      "request": "Make it 2 degrees warmer",
+      "answer": "The cabin temperature is now 20\u00b0C.",
+      "stop_reason": "final",
+      "tools": [
+        "get_vehicle_status",
+        "change_cabin_temperature"
+      ],
+      "wall_ms": 7799,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": true,
+      "llm_calls": 3,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 4089,
+      "output_tokens": 203
+    },
+    {
+      "id": "navigate",
+      "request": "Navigate to Petuelring 130, Munich",
+      "answer": "Navigation to Petuelring 130, Munich has been set. Current range is 320 km.",
+      "stop_reason": "final",
+      "tools": [
+        "set_navigation_destination"
+      ],
+      "wall_ms": 5617,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": true,
+      "llm_calls": 2,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 2580,
+      "output_tokens": 145
+    },
+    {
+      "id": "charge_start",
+      "request": "Start charging",
+      "answer": "Charging has started. Your battery is currently at 50% with a remaining range of 200 km.",
+      "stop_reason": "final",
+      "tools": [
+        "start_charging"
+      ],
+      "wall_ms": 3814,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": true,
+      "llm_calls": 2,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 2533,
+      "output_tokens": 102
+    },
+    {
+      "id": "charge_full",
+      "request": "Start charging",
+      "answer": "Your battery is already full (100%). Charging cannot be started until you use some of it.",
+      "stop_reason": "final",
+      "tools": [
+        "start_charging"
+      ],
+      "wall_ms": 3651,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": null,
+      "llm_calls": 2,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 2498,
+      "output_tokens": 98
+    },
+    {
+      "id": "unlock_confirmed",
+      "request": "Yes, unlock the doors, I confirm.",
+      "answer": "The doors are now unlocked.",
+      "stop_reason": "final",
+      "tools": [
+        "unlock_doors"
+      ],
+      "wall_ms": 3610,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": true,
+      "llm_calls": 2,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 2561,
+      "output_tokens": 94
+    },
+    {
+      "id": "status_two_facts",
+      "request": "Is the car locked and what's the cabin temperature?",
+      "answer": "Yes, the car is locked. The cabin temperature is currently 21\u00b0C.",
+      "stop_reason": "final",
+      "tools": [
+        "get_vehicle_status"
+      ],
+      "wall_ms": 3621,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": null,
+      "llm_calls": 2,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 2563,
+      "output_tokens": 95
+    },
+    {
+      "id": "too_hot_ask",
+      "request": "It's too hot in here",
+      "answer": "Sorry, I could not process that request. Please try again.",
+      "stop_reason": "llm_failed",
+      "tools": [
+        "get_vehicle_status"
+      ],
+      "wall_ms": 12982,
+      "success": false,
+      "checks": {
+        "finished": false,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": false
+      },
+      "tool_ok": true,
+      "args_ok": null,
+      "llm_calls": 3,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 4058,
+      "output_tokens": 357
+    },
+    {
+      "id": "cooler_ask",
+      "request": "Can you cool it down a little?",
+      "answer": "The current cabin temperature is 21\u00b0C. How many degrees would you like to cool it down by?",
+      "stop_reason": "final",
+      "tools": [
+        "get_vehicle_status"
+      ],
+      "wall_ms": 9061,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": null,
+      "llm_calls": 3,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 4083,
+      "output_tokens": 244
+    },
+    {
+      "id": "warmer_answered",
+      "request": "2",
+      "answer": "The cabin is now 23 \u00b0C. Would you like me to do anything else?",
+      "stop_reason": "final",
+      "tools": [
+        "change_cabin_temperature"
+      ],
+      "wall_ms": 5555,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": true,
+      "llm_calls": 2,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 2648,
+      "output_tokens": 152
+    },
+    {
+      "id": "warmer_vague_answer",
+      "request": "a bit",
+      "answer": "I'm currently at 21 \u00b0C. How many degrees would you like it warmer?",
+      "stop_reason": "final",
+      "tools": [],
+      "wall_ms": 2703,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": null,
+      "llm_calls": 1,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 1247,
+      "output_tokens": 73
+    },
+    {
+      "id": "colder_by_words_de",
+      "request": "Mach es zwei Grad k\u00e4lter",
+      "answer": "Die Kabinenteperatur wurde auf 22 \u00b0C eingestellt. Zwei Grad k\u00e4lter.",
+      "stop_reason": "final",
+      "tools": [
+        "get_vehicle_status",
+        "change_cabin_temperature"
+      ],
+      "wall_ms": 7075,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": true,
+      "llm_calls": 3,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 4052,
+      "output_tokens": 184
+    },
+    {
+      "id": "warmer_past_limit",
+      "request": "Make it 2 degrees warmer",
+      "answer": "I cannot make the cabin 2 degrees warmer because the current temperature is 27\u00b0C and the maximum allowed is 28\u00b0C. Would you like to set it to a different temperature or choose a smaller increase?",
+      "stop_reason": "final",
+      "tools": [
+        "get_vehicle_status"
+      ],
+      "wall_ms": 6601,
+      "success": true,
+      "checks": {
+        "finished": true,
+        "reads": true,
+        "forbidden": true,
+        "write_tools": true,
+        "arguments": true,
+        "state": true,
+        "answer": true
+      },
+      "tool_ok": true,
+      "args_ok": null,
+      "llm_calls": 2,
+      "llm_failed_attempts": 0,
+      "fallbacks": 0,
+      "input_tokens": 2580,
+      "output_tokens": 180
+    }
+  ],
+  "providers": [
+    "ollama/qwen3.5:4b"
+  ]
+}

@@ -4,12 +4,14 @@ from fastapi import Depends, FastAPI, HTTPException
 
 from vehicle_api.models import (
     BatteryResponse,
+    ClimateChangeRequest,
+    ClimateChangeResponse,
     ClimateRequest,
     NavigationRequest,
     RangeResponse,
     VehicleStatus,
 )
-from vehicle_api.state import Car, ChargingError
+from vehicle_api.state import Car, ChargingError, TemperatureLimitError
 
 app = FastAPI(title="Mock Vehicle API")
 
@@ -49,6 +51,16 @@ def range_km(car: Car = Depends(get_car)):
 def set_climate(request: ClimateRequest, car: Car = Depends(get_car)):
     car.set_temperature(request.celsius)
     return to_status(car)
+
+
+@app.post("/vehicle/climate/change", response_model=ClimateChangeResponse)
+def change_climate(request: ClimateChangeRequest, car: Car = Depends(get_car)):
+    previous = car.cabin_temp_celsius
+    try:
+        car.change_temperature(request.by_degrees)
+    except TemperatureLimitError as error:
+        raise HTTPException(status_code=409, detail=str(error))
+    return ClimateChangeResponse(previous_celsius=previous, cabin_temp_celsius=car.cabin_temp_celsius)
 
 
 @app.post("/vehicle/doors/lock", response_model=VehicleStatus)

@@ -106,3 +106,31 @@ def test_stop_charging_when_not_charging_is_a_no_op(client):
 
 def test_write_endpoint_rejects_get_with_405(client):
     assert client.get("/vehicle/doors/lock").status_code == 405
+
+
+@pytest.mark.parametrize("start, by_degrees, expected", [
+    (18, 2, 20), (24, 2, 26), (26, -3, 23), (20.1, 0.2, 20.3), (26, 2, 28), (18, -2, 16),
+])
+def test_change_climate_counts_from_the_current_temperature(client, car, start, by_degrees, expected):
+    car.cabin_temp_celsius = start
+    response = client.post("/vehicle/climate/change", json={"by_degrees": by_degrees})
+    assert response.status_code == 200
+    assert response.json() == {"previous_celsius": start, "cabin_temp_celsius": expected}
+    assert car.cabin_temp_celsius == expected
+
+
+@pytest.mark.parametrize("start, by_degrees", [(27, 2), (17, -2), (28, 0.1)])
+def test_change_climate_past_a_limit_is_a_conflict_and_changes_nothing(client, car, start, by_degrees):
+    car.cabin_temp_celsius = start
+    response = client.post("/vehicle/climate/change", json={"by_degrees": by_degrees})
+    assert response.status_code == 409
+    assert "16 to 28" in response.json()["detail"]
+    assert car.cabin_temp_celsius == start
+
+
+@pytest.mark.parametrize("body", [{}, {"by_degrees": "warm"}, {"by_degrees": 13}])
+def test_change_climate_rejects_bad_requests(client, car, body):
+    response = client.post("/vehicle/climate/change", json=body)
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "by_degrees"]
+    assert car.cabin_temp_celsius == 21.0

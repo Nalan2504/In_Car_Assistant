@@ -120,6 +120,22 @@ def test_a_step_with_both_or_neither_is_repaired(client, bad):
     assert "invalid" in llm.calls[1]["messages"][-1].content
 
 
+@pytest.mark.parametrize("action", [{"final_answer": "How many degrees?"}, {"tool": None, "final_answer": "How many degrees?"}])
+def test_an_answer_placed_inside_action_is_still_understood(client, action):
+    agent, llm, _ = build(client, [json.dumps({"thought": "ask", "action": action})])
+    run = agent.run("Make it warmer")
+    assert (run.answer, run.stop_reason, run.steps) == ("How many degrees?", "final", [])
+    assert len(llm.calls) == 1
+
+
+def test_an_action_with_both_a_tool_and_an_answer_is_not_turned_into_an_answer(client, car):
+    mixed = json.dumps({"thought": "x", "action": {"tool": "lock_doors", "final_answer": "Locked."}})
+    car.locked = False
+    agent, _, _ = build(client, [mixed, final("Locked.")])
+    run = agent.run("Lock the car")
+    assert [step["tool"] for step in run.steps] == ["lock_doors"] and car.locked is True
+
+
 def test_a_tool_call_without_arguments_is_accepted(client):
     reply = json.dumps({"thought": "x", "action": {"tool": "get_battery_level"}})
     agent, _, _ = build(client, [reply, final("80%")])
