@@ -12,7 +12,7 @@
 - Options: (a) two providers now (Anthropic + OpenAI/Gemini); (b) Anthropic only, keep the interface neutral and add a second adapter later.
 - What I measured: nothing yet (decision taken on cost and setup effort: one key, one SDK).
 - Result: n/a
-- Choice and why: (b). One key to manage; the `generate` / `generate_structured` interface hides the SDK, so a second adapter later is a new file, not a rewrite. Week 1 "same request on two providers" and Week 2 provider fallback are deferred in PROGRESS.md. Revisit before the week 4 README, because "provider-agnostic" is a claim on the CV.
+- Choice and why: (b). One key to manage; the `generate` / `generate_structured` interface hides the SDK, so a second adapter later is a new file, not a rewrite. Week 1 "same request on two providers" and Week 2 provider fallback are deferred in planned.md. Revisit before the week 4 README, because "provider-agnostic" is a claim on the CV.
 
 ## Decision: The wrapper does not send `temperature` to Claude (Week 1)
 - Options: (a) expose `temperature` and forward it; (b) leave sampling parameters out of the interface.
@@ -41,7 +41,7 @@
 
 ## Decision: Honour the provider's retry advice and cap by a deadline (Week 2)
 - Options: (a) fixed exponential backoff 1/2/4 s; (b) exponential backoff with full jitter plus the server's advised delay, limited by an overall deadline, then fall back.
-- What I measured: first real run, Gemini free tier = 15 requests/minute. Backoff (a)-style waits of 1-4 s sent all 3 retries inside the same minute: 8 of 15 cases failed with 429 (27 failed attempts out of 45). The advice arrives as `retryDelay: "43s"` in the error body, not in a `Retry-After` header.
+- What I measured: first real run, Gemini free tier = 15 requests/minute. Waits of at most 1 s and 2 s put all 3 attempts inside the same minute: 8 of 15 cases failed with 429 (27 failed attempts out of 45). The advice arrives as `retryDelay: "43s"` in the error body, not in a `Retry-After` header.
 - Result: after reading `retryDelay` and waiting it out, the same 15 cases passed 15/15 with 1 failed attempt; the wait shows up as p95 49 s.
 - Choice and why: (b). Delay = max(random up to the capped exponential, advised delay); if waiting would pass the deadline (60 s) go to the next provider.
 
@@ -55,6 +55,6 @@
 
 ## Decision: Put the vehicle behind an MCP server; the agent is an MCP client (Week 3)
 - Options: (a) keep direct HTTP tool calls from the agent; (b) vehicle MCP server in front of the API, agent talks MCP (in memory in tests/eval, stdio subprocess in real use).
-- What I measured: 15 eval cases through MCP (in-memory), same model, 1 run: 15/15, tool selection 100%, arguments 100%. Overhead with no LLM, 200 calls of `get_range_km`: direct real HTTP 0.49 ms median, MCP over stdio subprocess + real HTTP 1.17 ms (about +0.7 ms), one-time start-up 225 ms. A normal LLM call takes 1,000-2,500 ms, so MCP adds well under 0.1% to a request. The eval's median wall time was 18 s via MCP vs 2.5 s direct, but that comparison is NOT controlled: that run had 4 failed attempts (rate-limit waits) vs 1; repeat interleaved in Week 10 before drawing conclusions.
+- What I measured: 15 eval cases through MCP (in-memory), same model, 1 run: 15/15, tool selection 100%, arguments 100%. Overhead with no LLM, 200 calls of `get_range_km`: direct real HTTP 0.49 ms median, MCP over stdio subprocess + real HTTP 1.17 ms (about +0.7 ms), one-time start-up 225 ms. A normal LLM call takes 1,000-2,500 ms, so MCP adds well under 0.1% to a request. The eval's median wall time was 18 s via MCP vs 2.5 s direct, but that comparison is NOT controlled: corrected 2026-12-08: rate limits do not explain it (11 of 15 cases had no failed attempt). Running both routes alternately (3 runs each) showed the time is Gemini's own response time, about 0.6 to 9 s per call, on both routes; everything except the model and retry waits took under 20 ms.
 - Result: no accuracy change; negligible protocol overhead.
 - Choice and why: (b) as the integration boundary. Tools are defined once (`agent/tools.py`) and feed both the agent and the server, with input schemas generated from the same Pydantic models as the API. Any MCP client can use the car without custom code. The read-retry/write-never policy lives inside the server, so it holds for every client. Keep the direct path for comparison runs. MCP tool annotations are only hints (the spec says clients must treat them as untrusted), so safety stays in the executor and the API.
