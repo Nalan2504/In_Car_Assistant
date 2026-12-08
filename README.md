@@ -15,9 +15,9 @@ The 24 requests are a small set, and some were also used to improve the prompt, 
 
 ```
 You: I'm cold
-Car: The current cabin temperature is 24 degrees Celsius. How many degrees warmer would you like it to be?
+Car: The cabin is currently at 21°C. How many degrees would you like it warmer?
 You: 2
-Car: The cabin temperature is now 26 degrees Celsius.
+Car: The cabin temperature is now 23°C.
 You: Unlock the car
 Car: Do you want me to unlock all doors? Reply yes to confirm.
 You: no
