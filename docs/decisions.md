@@ -64,3 +64,10 @@
 - What I measured: 15 cases, `qwen3.5:4b` (4 GB, M5, 24 GB RAM, thinking off, temperature 0). Three runs with the original check: 13/15 each. After fixing one over-strict check (`range_enough` now accepts "yes"): 14/15 direct and 14/15 through MCP. Median 2.8 s direct / 2.9 s MCP, p95 5.2 s / 5.3 s, 0 failed calls. Gemini: 15/15 in one run, median 2.5 s, p95 49 s.
 - Result: one real miss, `warmer_ask`: the model sets 23 degrees instead of asking by how much. Temperature 0 makes repeated runs nearly identical, so three runs say little about variation.
 - Choice and why: (b). No cost, no rate limit, predictable speed, data stays on the machine. Cost: weaker on fine rules, no backup provider, and a small cloud server cannot run it.
+
+## Decision: Delete the cloud adapters; enforce "ask first" with a system-prompt rule (2026-12-08)
+- Options for the cloud adapters: keep them switched off, or delete them. The learner chose to delete. `LLMProvider` and `ResilientProvider` stay.
+- Options for "warmer" without a number: (a) rule only in the tool description (as before); (b) explicit rule with examples in the system prompt; (c) a code check that requires a number from the user.
+- What I measured: `qwen3.5:4b`, temperature 0, 16 phrasings (English and German, should-ask and should-act, follow-up answers), one run: (a) 12/16, (b) 16/16. The wording of (b) was written before seeing these results. (c) was not built. Exam extended to 20 cases: 20/20 direct (median 3.9 s, p95 5.2 s) and 20/20 through MCP (3.7 s / 5.6 s).
+- Result: (b) fixed all four misses without asking when a number was given.
+- Choice and why: (b). A wrong comfort setting is harmless and code still enforces 16 to 28. (c) would need to understand number words in every language and "as warm as possible". Safety-critical actions do not get this treatment: their confirmation is enforced in code (Week 4).

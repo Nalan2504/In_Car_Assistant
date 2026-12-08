@@ -1,7 +1,5 @@
 import httpx
-import openai
 import pytest
-from google.genai import errors as genai_errors
 from pydantic import BaseModel
 
 from llm.base import LLMProvider
@@ -187,32 +185,31 @@ def test_classify_generic_errors(error, expected):
     assert classify(error) == expected
 
 
-def test_classify_real_openai_errors():
-    request = httpx.Request("POST", "http://x")
-    limit = openai.RateLimitError("slow", response=httpx.Response(429, request=request), body=None)
-    assert classify(limit) == "rate_limit"
-    assert classify(openai.APITimeoutError(request=request)) == "transient"
-    assert classify(openai.APIConnectionError(request=request)) == "transient"
-    gone = openai.APIStatusError("gone", response=httpx.Response(410, request=request), body=None)
-    assert classify(gone) == "permanent"
+@pytest.mark.parametrize("status, expected", [(429, "rate_limit"), (404, "permanent"), (503, "transient")])
+def test_classify_real_httpx_status_errors(status, expected):
+    response = httpx.Response(status, request=httpx.Request("POST", "http://x"))
+    with pytest.raises(httpx.HTTPStatusError) as error:
+        response.raise_for_status()
+    assert classify(error.value) == expected
 
 
-def test_classify_real_gemini_errors():
-    assert classify(genai_errors.ClientError(429, {"error": {"message": "quota"}})) == "rate_limit"
-    assert classify(genai_errors.ClientError(404, {"error": {"message": "gone"}})) == "permanent"
-    assert classify(genai_errors.ServerError(503, {"error": {"message": "busy"}})) == "transient"
+@pytest.mark.parametrize("error", [httpx.ReadTimeout("slow"), httpx.ConnectTimeout("slow"), httpx.ConnectError("refused")])
+def test_classify_real_httpx_connection_errors(error):
+    assert classify(error) == "transient"
 
 
-def gemini_quota_error():
-    return genai_errors.ClientError(429, {"error": {
+def quota_error():
+    error = HttpError(429)
+    error.details = {"error": {
         "message": "Quota exceeded. Please retry in 43.59s.",
         "details": [{"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "43s"}],
-    }})
+    }}
+    return error
 
 
-def test_gemini_retry_delay_in_the_error_details_is_read():
+def test_retry_delay_in_the_error_details_is_read():
     from llm.resilient import retry_after_s
-    assert retry_after_s(gemini_quota_error()) == 43.0
+    assert retry_after_s(quota_error()) == 43.0
 
 
 def test_retry_delay_is_found_in_the_message_when_details_are_missing():
@@ -222,14 +219,14 @@ def test_retry_delay_is_found_in_the_message_when_details_are_missing():
 
 
 def test_an_advised_wait_longer_than_the_normal_cap_is_honoured_if_it_fits_the_deadline():
-    primary = Scripted("a", [gemini_quota_error(), "hi"])
+    primary = Scripted("a", [quota_error(), "hi"])
     resilient, clock, _ = make([primary], rng=lambda: 0.0, max_delay_s=20.0, deadline_s=60.0)
     assert resilient.generate(USER).text == "hi"
     assert clock.sleeps == [43.0]
 
 
 def test_an_advised_wait_beyond_the_deadline_falls_back_without_sleeping():
-    primary = Scripted("a", [gemini_quota_error()])
+    primary = Scripted("a", [quota_error()])
     backup = Scripted("b", ["from backup"])
     resilient, clock, _ = make([primary, backup], deadline_s=30.0)
     assert resilient.generate(USER).text == "from backup"

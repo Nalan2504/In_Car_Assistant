@@ -31,7 +31,8 @@ Rules:
 - If an Observation has "outcome_unknown": true, check the car with get_vehicle_status before repeating the action.
 - If you lack information, for example by how many degrees, ask the user in final_answer.
 - Never say an action worked unless its Observation has "ok": true.
-- Use Celsius and kilometres. Keep answers short and in the user's language."""
+- Use Celsius and kilometres. Keep answers short and in the user's language.
+- Temperature: if the user wants it warmer or colder (also "I'm cold", "too hot") but gave no number, do not call set_cabin_temperature. Read the current temperature, then ask in final_answer by how many degrees. Never choose the amount yourself. If the user gave a number, or answers your question with one, act without asking."""
 
 
 class ToolRequest(BaseModel):

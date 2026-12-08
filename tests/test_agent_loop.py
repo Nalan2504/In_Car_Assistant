@@ -142,6 +142,12 @@ def test_the_system_prompt_lists_the_tools_and_the_format(client):
     assert "set_cabin_temperature" in system and "Observation" in system and "final_answer" in system
 
 
+def test_the_system_prompt_says_to_ask_before_a_vague_temperature_change(client):
+    agent, llm, _ = build(client, [final("hi")])
+    agent.run("Hi")
+    assert "Never choose the amount yourself" in llm.calls[0]["system"]
+
+
 def test_tool_calls_are_logged_with_their_write_flag(client):
     agent, _, log = build(client, [call("get_battery_level"), call("lock_doors"), final("done")])
     agent.run("Check and lock")
