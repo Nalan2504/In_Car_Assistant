@@ -6,7 +6,7 @@ An AI assistant that controls a simulated car in plain language. It runs on a lo
 |---|---|
 | Agent test requests completed | 24 of 24, both directly and through MCP |
 | Median time per request | 3.8 s direct, 4.2 s through MCP |
-| Automated tests | 348 passing |
+| Automated tests | 349 passing |
 | Model | `qwen3.5:4b` through Ollama, on an M5 MacBook with 24 GB |
 
 The 24 requests are a small set, and some were also used to improve the prompt, so expect lower scores on new phrasings. The checks compare the car's real state, not only the model's words.
@@ -53,6 +53,7 @@ flowchart TD
 | [`mcp_server/`](mcp_server) | The same 10 tools for any MCP client |
 | [`vehicle_api/`](vehicle_api) | The simulated car behind a REST API |
 | [`auth/`](auth) | API keys with read and write scopes |
+| [`deploy/`](deploy) | Dockerfile for the car API |
 | [`llm/`](llm) | Provider-neutral model interface, retries with backoff, call log |
 | [`eval/`](eval) | Test requests, scoring and saved results |
 
@@ -72,6 +73,15 @@ Then, in a second terminal:
 ```bash
 uv run python -m agent.chat
 ```
+
+### Run the car API in Docker
+
+```bash
+docker build -f deploy/Dockerfile -t car-assistant-api .
+docker run --rm -p 8000:8000 --env-file .env car-assistant-api
+```
+
+The image holds no keys; they are passed in when the container starts. It runs as a non-root user and answers `GET /health` without a key for health checks. The car's state lives in memory and resets when the container restarts.
 
 Run the tests (no model needed) and the agent test requests (model needed):
 

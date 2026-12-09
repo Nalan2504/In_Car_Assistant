@@ -91,3 +91,9 @@
 - Result: (a) alone would have unlocked the car in that case.
 - Choice and why: (c). The yes is matched by plain code against a short list, so unclear replies fail safe. The confirmation travels in an HTTP header and in MCP `_meta`, not in tool arguments, so the model cannot write it. Other MCP clients can read the car but cannot unlock or charge unless their host sends that mark. Limits: it is not a defence against a stolen write key, and the question is English only.
 - Also added: an identical write can succeed only once per request, because a relative change (+2) is not idempotent.
+
+## Decision: Container for the car API only (Week 5, 2026-12-09)
+- Options: (a) one image for everything, including the agent and the model; (b) the car API only, with the agent and model staying on the Mac.
+- What I measured: image 265 MB (python:3.12-slim-trixie, two-stage build with uv 0.13.13). Checks on the running container: health 200 without a key, car data 401 without a key, unlock 428 without confirmation, process user `app`, no `.env` file and no key in the image history, start refused without keys, agent on the Mac controlled the car in the container.
+- Result: (b) works end to end.
+- Choice and why: (b). The 4 GB model needs a GPU or a large server, which a small cloud server does not have. Keys are passed at run time, never built into the image. `/health` is the only route without a key and returns no car data. Open point: the image still includes packages only the agent needs (MCP SDK); splitting dependencies could shrink it.

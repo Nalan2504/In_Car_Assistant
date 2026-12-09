@@ -119,3 +119,10 @@ def test_create_keys_never_replaces_existing_keys(tmp_path):
     before = path.read_text()
     assert add_missing_keys(path) == []
     assert path.read_text() == before
+
+
+def test_health_is_the_only_route_without_a_key(stranger):
+    open_paths = set(app.openapi()["paths"]) - {path for _, path in ROUTES}
+    assert open_paths == {"/health"}
+    response = stranger.get("/health")
+    assert (response.status_code, response.json()) == (200, {"status": "ok"})

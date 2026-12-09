@@ -22,10 +22,10 @@ EXPECTED_NAMES = {
 
 def vehicle_routes():
     return {
-        (method, route.path)
-        for route in app.routes
-        if hasattr(route, "methods") and route.path.startswith("/vehicle")
-        for method in route.methods
+        (method.upper(), path)
+        for path, operations in app.openapi()["paths"].items()
+        if path.startswith("/vehicle")
+        for method in operations
     }
 
 
