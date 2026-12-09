@@ -12,7 +12,7 @@
 - Options: (a) two providers now (Anthropic + OpenAI/Gemini); (b) Anthropic only, keep the interface neutral and add a second adapter later.
 - What I measured: nothing yet (decision taken on cost and setup effort: one key, one SDK).
 - Result: n/a
-- Choice and why: (b). One key to manage; the `generate` / `generate_structured` interface hides the SDK, so a second adapter later is a new file, not a rewrite. Week 1 "same request on two providers" and Week 2 provider fallback are deferred in planned.md. Revisit before the week 4 README, because "provider-agnostic" is a claim on the CV.
+- Choice and why: (b). One key to manage; the `generate` / `generate_structured` interface hides the SDK, so a second adapter later is a new file, not a rewrite. Week 1 "same request on two providers" and Week 2 provider fallback were deferred.
 
 ## Decision: The wrapper does not send `temperature` to Claude (Week 1)
 - Options: (a) expose `temperature` and forward it; (b) leave sampling parameters out of the interface.

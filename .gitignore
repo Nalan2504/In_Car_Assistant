@@ -8,4 +8,9 @@ __pycache__/
 .DS_Store
 logs/
 
+CLAUDE.md
+JOURNAL.md
+planned.md
+PROGRESS.md
 CV_PROJECT.md
+docs/reading-notes.md
